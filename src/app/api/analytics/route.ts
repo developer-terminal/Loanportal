@@ -94,13 +94,19 @@ export async function GET(request: NextRequest) {
                 totalRequestedAmount: { $sum: "$loanAmount" },
                 avgRequestedAmount: { $avg: "$loanAmount" },
                 completedCount: {
-                  $sum: { $cond: [{ $eq: ["$status", "Completed"] }, 1, 0] },
+                  $sum: {
+                    $cond: [{ $in: ["$status", ["Disbursed", "Closed", "Completed"]] }, 1, 0],
+                  },
                 },
                 pendingCount: {
-                  $sum: { $cond: [{ $eq: ["$status", "Pending"] }, 1, 0] },
+                  $sum: {
+                    $cond: [{ $in: ["$status", ["Logged in", "Pending"]] }, 1, 0],
+                  },
                 },
                 approvedCount: {
-                  $sum: { $cond: [{ $eq: ["$status", "Approved"] }, 1, 0] },
+                  $sum: {
+                    $cond: [{ $in: ["$status", ["Sanctioned", "Disbursed", "Approved"]] }, 1, 0],
+                  },
                 },
               },
             },

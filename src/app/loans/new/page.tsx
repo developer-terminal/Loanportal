@@ -43,6 +43,8 @@ import {
   POPULAR_COUNTRIES,
   POPULAR_COURSES,
   COURSE_DURATIONS,
+  INTAKE_MONTHS,
+  INTAKE_YEARS,
 } from "@/lib/validations/loan";
 import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/context/auth-context";
@@ -103,6 +105,8 @@ export default function NewLoanApplicationPage() {
       universityCollege: "",
       course: "MBBS",
       courseDuration: "5.8 Years",
+      intakeMonth: "September",
+      intakeYear: new Date().getFullYear(),
       loanAmount: 2500000,
       neetScore: undefined as unknown as number,
       coApplicantRelation: "Father",
@@ -212,6 +216,8 @@ export default function NewLoanApplicationPage() {
         universityCollege: data.universityCollege.trim(),
         course: data.course.trim(),
         courseDuration: data.courseDuration.trim(),
+        intakeMonth: data.intakeMonth.trim(),
+        intakeYear: Number(data.intakeYear),
         loanAmount: Number(data.loanAmount),
         neetScore:
           data.neetScore !== undefined && data.neetScore !== null && !isNaN(Number(data.neetScore))
@@ -262,6 +268,8 @@ export default function NewLoanApplicationPage() {
         universityCollege: data.universityCollege.trim(),
         course: data.course.trim(),
         courseDuration: data.courseDuration.trim(),
+        intakeMonth: data.intakeMonth.trim(),
+        intakeYear: Number(data.intakeYear),
         loanAmount: Number(data.loanAmount),
         neetScore:
           data.neetScore !== undefined && data.neetScore !== null && !isNaN(Number(data.neetScore))
@@ -608,6 +616,45 @@ export default function NewLoanApplicationPage() {
                   </div>
                 </div>
 
+                {/* Intake Month & Year */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label required>Intake Month</Label>
+                    <Select
+                      {...register("intakeMonth")}
+                      className={errors.intakeMonth ? "border-destructive focus-visible:ring-destructive/30" : ""}
+                      disabled={isSubmitting}
+                    >
+                      {INTAKE_MONTHS.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </Select>
+                    {errors.intakeMonth && (
+                      <p className="text-[11px] text-destructive">{errors.intakeMonth.message}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label required>Intake Year</Label>
+                    <Select
+                      {...register("intakeYear", { valueAsNumber: true })}
+                      className={errors.intakeYear ? "border-destructive focus-visible:ring-destructive/30" : ""}
+                      disabled={isSubmitting}
+                    >
+                      {INTAKE_YEARS.map((y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                    </Select>
+                    {errors.intakeYear && (
+                      <p className="text-[11px] text-destructive">{errors.intakeYear.message}</p>
+                    )}
+                  </div>
+                </div>
+
                 {/* NEET Score (Mandatory) */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
@@ -796,6 +843,8 @@ export default function NewLoanApplicationPage() {
                     universityCollege: currentVals.universityCollege?.trim() || "",
                     course: currentVals.course?.trim() || "",
                     courseDuration: currentVals.courseDuration?.trim() || "",
+                    intakeMonth: currentVals.intakeMonth?.trim() || "",
+                    intakeYear: currentVals.intakeYear,
                     loanAmount: Number(currentVals.loanAmount) || 0,
                     neetScore:
                       currentVals.neetScore !== undefined &&

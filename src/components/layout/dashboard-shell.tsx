@@ -30,43 +30,52 @@ export function DashboardShell({
 
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = React.useState(false);
+  const handleCloseMobileNav = React.useCallback(() => setIsMobileNavOpen(false), []);
 
   return (
-    <div className="relative flex min-h-screen bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
-      {/* Subtle Ambient Mesh Glow Accents */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-30 dark:opacity-20">
-        <div className="absolute -left-[10%] -top-[10%] h-[500px] w-[500px] rounded-full bg-gradient-to-br from-primary/30 to-indigo-500/0 blur-3xl" />
-        <div className="absolute -right-[10%] top-[40%] h-[600px] w-[600px] rounded-full bg-gradient-to-bl from-blue-500/20 to-sky-400/0 blur-3xl" />
+    <div className="relative min-h-screen glassy-backdrop text-foreground antialiased selection:bg-primary/20 selection:text-primary overflow-x-hidden">
+      {/* Blurred Opaque Background Image */}
+      <img
+        src="/BG.avif"
+        alt=""
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover blur-xl scale-110 opacity-100"
+      />
+      {/* Soft architectural ambient light blobs */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -left-[8%] -top-[12%] h-[520px] w-[520px] rounded-full bg-amber-100/40 dark:bg-teal-900/15 blur-3xl" />
+        <div className="absolute right-[5%] top-[10%] h-[420px] w-[420px] rounded-full bg-stone-700/20 dark:bg-amber-900/10 blur-3xl" />
+        <div className="absolute left-[30%] bottom-[-10%] h-[460px] w-[460px] rounded-full bg-stone-200/35 dark:bg-stone-800/20 blur-3xl" />
       </div>
 
-      {/* Desktop Sidebar */}
-      <Sidebar
-        currentRole={currentRole}
-        isCollapsed={isCollapsed}
-        onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
-        className="hidden md:flex relative z-20"
-      />
-
-      {/* Mobile Drawer */}
-      <MobileNav
-        isOpen={isMobileNavOpen}
-        onClose={() => setIsMobileNavOpen(false)}
-        currentRole={currentRole}
-      />
-
-      {/* Main Content Area */}
-      <div className="flex flex-1 flex-col overflow-hidden relative z-10">
+      {/* Centered Floating Glassy Shell */}
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1800px] flex-col gap-3.5 px-3 py-3 sm:px-5 sm:py-4">
+        {/* Top Floating Pill Header */}
         <Topbar
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
           currentUser={effectiveUser}
           dbStatus={dbStatus}
         />
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">
-            <PageTransition className="space-y-6 flex flex-col gap-6">{children}</PageTransition>
-          </div>
-        </main>
+        {/* Mobile Drawer */}
+        <MobileNav
+          isOpen={isMobileNavOpen}
+          onClose={handleCloseMobileNav}
+          currentRole={currentRole}
+        />
+
+        {/* Body: Left Floating Icon Rail + Main Glass Panel */}
+        <div className="flex flex-1 items-stretch gap-3.5">
+          <Sidebar
+            currentRole={currentRole}
+            isCollapsed={isCollapsed}
+            onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+            className="hidden md:flex shrink-0"
+          />
+
+          <main className="glass-shell flex-1 min-w-0 rounded-[28px] p-4 sm:p-5 lg:p-6 overflow-x-hidden">
+            <PageTransition className="flex flex-col gap-5">{children}</PageTransition>
+          </main>
+        </div>
       </div>
     </div>
   );

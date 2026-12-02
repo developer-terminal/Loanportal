@@ -131,7 +131,7 @@ export default async function DiagnosticsPage() {
                   <span>State: {dbStatus.state}</span>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-2 font-mono truncate">
-                  Cluster: {dbStatus.host || "feeflow.scf0iv2.mongodb.net"}
+                  Cluster: {dbStatus.host || "Unavailable"}
                 </p>
               </CardContent>
             </Card>
@@ -150,7 +150,7 @@ export default async function DiagnosticsPage() {
                   <span>Real-time Response</span>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-2">
-                  Pool: max 10 connections
+                  Connection: {dbStatus.connected ? "Active" : "Disconnected"} ({dbStatus.state})
                 </p>
               </CardContent>
             </Card>
@@ -181,13 +181,13 @@ export default async function DiagnosticsPage() {
                 <ShieldCheck className="h-4 w-4 text-emerald-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-xl font-bold text-foreground">Hardened</div>
+                <div className="text-xl font-bold text-foreground capitalize">{env.NODE_ENV}</div>
                 <div className="flex items-center gap-1.5 mt-1 text-xs text-emerald-500 font-medium">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Rate Limiting Active</span>
+                  <span>RBAC & Rate Limiting Active</span>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-2">
-                  HSTS, nosniff, SameSite Lax
+                  Session TTL: {env.JWT_EXPIRES_IN}
                 </p>
               </CardContent>
             </Card>

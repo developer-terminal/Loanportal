@@ -11,6 +11,8 @@ export interface LoanWhatsAppPayload {
   universityCollege?: string;
   course: string;
   courseDuration?: string;
+  intakeMonth?: string;
+  intakeYear?: number | string;
   loanAmount: number | string;
   neetScore?: number | string | null;
   coApplicantRelation?: string;
@@ -44,7 +46,9 @@ function formatLakhsCrores(num: number | undefined): string {
  */
 export function cleanIndianPhoneNumber(rawPhone?: string): string {
   let cleaned = (rawPhone || "").replace(/\D/g, "");
-  if (cleaned.startsWith("91") && cleaned.length === 12) {
+  if (cleaned.startsWith("0091") && cleaned.length === 14) {
+    cleaned = cleaned.slice(4);
+  } else if (cleaned.startsWith("91") && cleaned.length === 12) {
     cleaned = cleaned.slice(2);
   } else if (cleaned.startsWith("0") && cleaned.length === 11) {
     cleaned = cleaned.slice(1);
@@ -94,14 +98,13 @@ export function generateWhatsAppMessage(data: LoanWhatsAppPayload): string {
     `- University / College: ${data.universityCollege?.trim() || "N/A"}`,
     `- Course Applied: ${data.course?.trim() || "N/A"}`,
     `- Course Duration: ${data.courseDuration?.trim() || "N/A"}`,
+    data.intakeMonth || data.intakeYear
+      ? `- Target Intake: ${[data.intakeMonth?.trim(), data.intakeYear].filter(Boolean).join(" ")}`
+      : null,
     `- NEET Score: ${neetDisplay}`,
     ``,
     `*3. LOAN REQUIREMENT & CO-APPLICANT DETAILS*`,
     `- Loan Requirement: ${amountDisplay}`,
-    data.parentName ? `- Parent Name: ${data.parentName.trim()}` : null,
-    data.cibilScore !== undefined && data.cibilScore !== null && data.cibilScore !== ""
-      ? `- Parent CIBIL Score: ${data.cibilScore}`
-      : null,
     `- Co-Applicant Relation: ${data.coApplicantRelation?.trim() || "N/A"}`,
     `- Brief Details about Co-Applicant: ${data.coApplicantDetails?.trim() || "N/A"}`,
   ].filter((line): line is string => line !== null);
@@ -116,11 +119,11 @@ export function generateWhatsAppMessage(data: LoanWhatsAppPayload): string {
   const sectionNumber = data.branchRemarks && data.branchRemarks.trim() ? "5" : "4";
   lines.push(``);
   lines.push(`*${sectionNumber}. MANDATORY DOCUMENTS CHECKLIST (PDF)*`);
-  lines.push(`- Attached Document: Checklist for Education Loan.pdf`);
+  lines.push(`- Document: Checklist for Education Loan.pdf`);
   if (data.checklistUrl) {
     lines.push(`- Download Checklist Link: ${data.checklistUrl}`);
   }
-  lines.push(`- Instructions: Please review the attached Checklist for Education Loan and arrange all specified academic, KYC, and financial documents.`);
+  lines.push(`- Instructions: Please download and review the Checklist for Education Loan using the link above and arrange all specified academic, KYC, and financial documents.`);
 
   lines.push(``);
   lines.push(`----------------------------------------`);
@@ -128,7 +131,7 @@ export function generateWhatsAppMessage(data: LoanWhatsAppPayload): string {
     `Note: This customer application has been registered in the RUS EDUCATION LOAN PORTAL and forwarded to credit underwriting for processing.`
   );
   lines.push(
-    `Please keep your original KYC documents, Aadhaar, and admission offer letter ready for bank verification as per the attached checklist.`
+    `Please keep your original KYC documents, Aadhaar, and admission offer letter ready for bank verification as per the checklist.`
   );
 
   return lines.join("\n");

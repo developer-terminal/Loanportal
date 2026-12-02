@@ -64,6 +64,13 @@ interface BranchOption {
 export default function UserManagementPage() {
   const { user: currentUser, isLoading: isAuthLoading } = useAuth();
   const [users, setUsers] = React.useState<UserItem[]>([]);
+  const [userSummary, setUserSummary] = React.useState<{
+    total: number;
+    active: number;
+    branchUsers: number;
+    admins: number;
+    viewers: number;
+  } | null>(null);
   const [branches, setBranches] = React.useState<BranchOption[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [fetchError, setFetchError] = React.useState<string | null>(null);
@@ -155,6 +162,9 @@ export default function UserManagementPage() {
         const data = await res.json();
         if (!ignore && data?.success) {
           setUsers(data.data || []);
+          if (data.summary) {
+            setUserSummary(data.summary);
+          }
         }
       } catch (err: unknown) {
         if (!ignore) {
@@ -174,12 +184,12 @@ export default function UserManagementPage() {
     };
   }, [isAuthLoading, currentUser, debouncedSearch, roleFilter, branchFilter, statusFilter, reloadTrigger]);
 
-  // Metric counts
-  const totalUsersCount = users.length;
-  const activeCount = users.filter((u) => u.status === "active").length;
-  const branchOfficersCount = users.filter((u) => u.role === "BRANCH_USER").length;
-  const adminOfficersCount = users.filter((u) => u.role === "ADMIN").length;
-  const viewersCount = users.filter((u) => u.role === "VIEWER").length;
+  // Metric counts (unfiltered totals from server summary)
+  const totalUsersCount = userSummary?.total ?? users.length;
+  const activeCount = userSummary?.active ?? users.filter((u) => u.status === "active").length;
+  const branchOfficersCount = userSummary?.branchUsers ?? users.filter((u) => u.role === "BRANCH_USER").length;
+  const adminOfficersCount = userSummary?.admins ?? users.filter((u) => u.role === "ADMIN").length;
+  const viewersCount = userSummary?.viewers ?? users.filter((u) => u.role === "VIEWER").length;
 
   const getRoleBadgeVariant = (role: UserRole) => {
     switch (role) {
@@ -1109,7 +1119,7 @@ export default function UserManagementPage() {
         }
         description={
           toggleUser?.status === "active"
-            ? `Deactivating '${toggleUser?.name}' (${toggleUser?.email}) will revoke their authentication access immediately. Their session will be terminated upon token expiration.`
+            ? `Deactivating '${toggleUser?.name}' (${toggleUser?.email}) will revoke their authentication access immediately and terminate any active sessions.`
             : `Activating '${toggleUser?.name}' (${toggleUser?.email}) will re-enable login and role permissions.`
         }
         confirmLabel={toggleUser?.status === "active" ? "Deactivate User" : "Activate User"}

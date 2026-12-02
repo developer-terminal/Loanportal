@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Search,
   Filter,
   PlusCircle,
-  Eye,
   ChevronLeft,
   ChevronRight,
   X,
@@ -88,11 +88,12 @@ const DATE_PRESETS = [
   { id: "30d", label: "Last 30 Days" },
   { id: "90d", label: "Last 90 Days" },
   { id: "6m", label: "Last 6 Months" },
-  { id: "1y", label: "This Year" },
+  { id: "1y", label: "Last 12 Months" },
   { id: "custom", label: "Custom Window" },
 ];
 
 export default function LoansListPage() {
+  const router = useRouter();
   const { user: currentUser, isLoading: isAuthLoading } = useAuth();
   const [branches, setBranches] = React.useState<BranchItem[]>([]);
   const [loans, setLoans] = React.useState<LoanListItem[]>([]);
@@ -334,16 +335,31 @@ export default function LoansListPage() {
       params.set("sortOrder", sortOrder);
 
       const downloadUrl = `/api/loans/export?${params.toString()}`;
+      const res = await apiFetch(downloadUrl);
 
-      // Trigger download via anchor
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        toast.error(errData.error || "Failed to generate CSV export");
+        return;
+      }
+
+      const isTruncated = res.headers.get("X-Export-Truncated") === "true";
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+
       const link = document.createElement("a");
-      link.href = downloadUrl;
+      link.href = objectUrl;
       link.setAttribute("download", `loan_applications_${new Date().toISOString().slice(0, 10)}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(objectUrl);
 
-      toast.success("CSV export initiated. Download should begin shortly.");
+      if (isTruncated) {
+        toast.warning("Export capped at 5,000 rows. Apply narrower filters to export all matching records.");
+      } else {
+        toast.success("CSV export downloaded.");
+      }
     } catch (err) {
       console.error("Export error:", err);
       toast.error("Failed to generate CSV export");
@@ -772,113 +788,110 @@ export default function LoansListPage() {
                 <thead>
                   <tr className="border-b border-border/80 bg-muted/40 font-semibold text-muted-foreground">
                     <th
-                      className="px-4 py-3 cursor-pointer hover:text-foreground transition-colors"
+                      className="px-2.5 xl:px-3 py-3 cursor-pointer hover:text-foreground transition-colors whitespace-nowrap"
                       onClick={() => handleSort("sdmId")}
                     >
                       <span>SDM ID</span>
                       {renderSortIndicator("sdmId")}
                     </th>
                     <th
-                      className="px-4 py-3 cursor-pointer hover:text-foreground transition-colors"
+                      className="px-2.5 xl:px-3 py-3 cursor-pointer hover:text-foreground transition-colors"
                       onClick={() => handleSort("studentName")}
                     >
                       <span>Student Details</span>
                       {renderSortIndicator("studentName")}
                     </th>
-                    <th className="px-4 py-3">Branch</th>
-                    <th className="px-4 py-3">Course & Destination</th>
+                    <th className="px-2.5 xl:px-3 py-3">Branch</th>
+                    <th className="px-2.5 xl:px-3 py-3">Course & Destination</th>
                     <th
-                      className="px-4 py-3 text-right cursor-pointer hover:text-foreground transition-colors"
+                      className="px-2.5 xl:px-3 py-3 text-right cursor-pointer hover:text-foreground transition-colors whitespace-nowrap"
                       onClick={() => handleSort("loanAmount")}
                     >
                       <span>Loan Amount</span>
                       {renderSortIndicator("loanAmount")}
                     </th>
                     <th
-                      className="px-4 py-3 cursor-pointer hover:text-foreground transition-colors"
+                      className="px-2.5 xl:px-3 py-3 cursor-pointer hover:text-foreground transition-colors whitespace-nowrap"
                       onClick={() => handleSort("intakeYear")}
                     >
                       <span>Intake</span>
                       {renderSortIndicator("intakeYear")}
                     </th>
-                    <th className="px-4 py-3">Current Stage</th>
+                    <th className="px-2.5 xl:px-3 py-3">Current Stage</th>
                     <th
-                      className="px-4 py-3 cursor-pointer hover:text-foreground transition-colors"
+                      className="px-2.5 xl:px-3 py-3 cursor-pointer hover:text-foreground transition-colors whitespace-nowrap"
                       onClick={() => handleSort("status")}
                     >
                       <span>Status</span>
                       {renderSortIndicator("status")}
                     </th>
                     <th
-                      className="px-4 py-3 cursor-pointer hover:text-foreground transition-colors"
+                      className="px-2.5 xl:px-3 py-3 cursor-pointer hover:text-foreground transition-colors whitespace-nowrap"
                       onClick={() => handleSort("createdAt")}
                     >
                       <span>Created</span>
                       {renderSortIndicator("createdAt")}
                     </th>
-                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {loans.map((loan) => (
                     <tr
                       key={loan._id}
-                      className="group transition-colors hover:bg-muted/40"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => router.push(`/loans/${loan._id}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          router.push(`/loans/${loan._id}`);
+                        }
+                      }}
+                      className="group cursor-pointer transition-colors hover:bg-white/60 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:bg-white/70"
                     >
-                      <td className="px-4 py-3 font-mono font-medium text-foreground">
-                        <Link
-                          href={`/loans/${loan._id}`}
-                          className="hover:underline text-primary"
-                        >
+                      <td className="px-2.5 xl:px-3 py-3 font-mono font-medium text-foreground whitespace-nowrap">
+                        <span className="group-hover:underline text-primary">
                           {loan.sdmId}
-                        </Link>
+                        </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-foreground">{loan.studentName}</div>
-                        <div className="text-[11px] text-muted-foreground font-mono">{loan.contactNumber}</div>
+                      <td className="px-2.5 xl:px-3 py-3">
+                        <div className="font-semibold text-foreground whitespace-nowrap">{loan.studentName}</div>
+                        <div className="text-[11px] text-muted-foreground font-mono whitespace-nowrap">{loan.contactNumber}</div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-2.5 xl:px-3 py-3">
                         <div className="flex items-center gap-1.5">
-                          <Badge variant="outline" className="text-[10px] font-mono">
+                          <Badge variant="outline" className="text-[10px] font-mono shrink-0">
                             {loan.branchId?.code || "BR"}
                           </Badge>
-                          <span className="text-[11px] text-muted-foreground truncate max-w-[130px]" title={loan.branchId?.name}>
+                          <span className="text-[11px] text-muted-foreground truncate max-w-[115px]" title={loan.branchId?.name}>
                             {loan.branchId?.name || "Unknown Branch"}
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-foreground truncate max-w-[160px]" title={loan.course}>
+                      <td className="px-2.5 xl:px-3 py-3">
+                        <div className="font-medium text-foreground truncate max-w-[150px]" title={loan.course}>
                           {loan.course}
                         </div>
                         <div className="text-[11px] text-muted-foreground">{loan.country}</div>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono font-bold text-foreground">
+                      <td className="px-2.5 xl:px-3 py-3 text-right font-mono font-bold text-foreground whitespace-nowrap">
                         {formatCurrency(loan.loanAmount)}
                       </td>
-                      <td className="px-4 py-3 text-[11px] text-muted-foreground">
-                        {loan.intakeMonth} {loan.intakeYear}
+                      <td className="px-2.5 xl:px-3 py-3 text-[11px] text-muted-foreground whitespace-nowrap">
+                        {loan.intakeMonth.slice(0, 3)} {loan.intakeYear}
                       </td>
-                      <td className="px-4 py-3">
-                        <span className="inline-block max-w-[140px] truncate text-[11px] text-muted-foreground" title={loan.currentStage}>
+                      <td className="px-2.5 xl:px-3 py-3">
+                        <span className="inline-block max-w-[130px] truncate text-[11px] text-muted-foreground" title={loan.currentStage}>
                           {loan.currentStage}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-2.5 xl:px-3 py-3 whitespace-nowrap">
                         <Badge variant={getStatusBadgeVariant(loan.status)} className="text-[11px]">
                           {loan.status}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-[11px] text-muted-foreground whitespace-nowrap">
+                      <td className="px-2.5 xl:px-3 py-3 text-[11px] text-muted-foreground whitespace-nowrap">
                         {formatDate(loan.createdAt)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button variant="ghost" size="sm" asChild className="h-8 px-2 gap-1 text-xs">
-                          <Link href={`/loans/${loan._id}`}>
-                            <Eye className="h-3.5 w-3.5" />
-                            <span>View</span>
-                          </Link>
-                        </Button>
                       </td>
                     </tr>
                   ))}

@@ -2,23 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  FileText,
-  PlusCircle,
-  Building,
-  Users,
-  ShieldAlert,
-  Activity,
-  Layers,
-  Settings,
-  ChevronLeft,
-  ChevronRight,
-  BarChart3,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { getNavItemsForRole } from "@/config/navigation";
+import { useAuth } from "@/context/auth-context";
+import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types";
 
@@ -36,81 +24,74 @@ export function Sidebar({
   className,
 }: SidebarProps) {
   const pathname = usePathname();
-
-  // Strictly derive allowed navigation items from the server-validated session role
+  const { logout } = useAuth();
   const filteredItems = getNavItemsForRole(currentRole);
+
+  const handleLogout = async () => {
+    toast.info("Signing out of session...");
+    await logout();
+  };
 
   return (
     <aside
       className={cn(
-        "relative flex flex-col border-r border-border/80 bg-card/60 backdrop-blur-xl transition-all duration-300 select-none z-30",
-        isCollapsed ? "w-18" : "w-64",
+        "glass-pill sticky top-[max(5.5rem,calc(50vh-11rem))] self-start flex flex-col justify-between transition-all duration-300 select-none z-20",
+        isCollapsed ? "w-[60px] rounded-[28px] py-3 px-2 items-center" : "w-60 rounded-[28px] p-3.5",
         className
       )}
     >
-      {/* Brand Header */}
-      <div className="flex h-16 items-center justify-between px-4 border-b border-border/60">
-        <Link href="/" className="flex items-center gap-3 overflow-hidden group">
-          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-border/80 p-0.5 shadow-sm overflow-hidden group-hover:scale-105 transition-transform">
-            <Image
-              src="/logo.png"
-              alt="RUS Education Logo"
-              width={40}
-              height={40}
-              className="h-full w-full object-contain"
-              priority
-            />
-          </div>
-          {!isCollapsed && (
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-xs tracking-tight text-foreground leading-snug">
-                RUS EDUCATION LOAN PORTAL
-              </span>
-              <span className="text-[10px] text-muted-foreground font-medium mt-0.5 uppercase tracking-wider">
-                Enterprise v1.0
-              </span>
-            </div>
-          )}
-        </Link>
-        {onToggleCollapse && !isCollapsed && (
-          <button
-            onClick={onToggleCollapse}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-            title="Collapse sidebar"
-            aria-label="Collapse sidebar"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-
-      {/* Nav List */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-        {!isCollapsed && (
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2">
+      {/* Navigation Header */}
+      {!isCollapsed && (
+        <div className="px-3 pb-2.5 mb-2 border-b border-black/10 dark:border-white/15 flex items-center justify-between">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-foreground/70">
             Navigation
-          </p>
-        )}
+          </span>
+          {onToggleCollapse && (
+            <button
+              onClick={onToggleCollapse}
+              className="flex h-6 w-6 items-center justify-center rounded-full text-foreground/70 hover:bg-white/70 dark:hover:bg-white/15 hover:text-foreground transition-colors cursor-pointer"
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Navigation Items */}
+      <nav className={cn("flex flex-col gap-1.5 w-full", isCollapsed && "items-center")}>
         {filteredItems.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href;
+          const hasMoreSpecificMatch = filteredItems.some(
+            (other) =>
+              other.href !== item.href &&
+              other.href.startsWith(item.href + "/") &&
+              (pathname === other.href || pathname.startsWith(other.href + "/"))
+          );
+          const isActive =
+            pathname === item.href ||
+            (item.href !== "/" && pathname.startsWith(item.href + "/") && !hasMoreSpecificMatch);
+
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={cn(
-                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-all duration-150",
-                isActive
-                  ? "bg-primary text-primary-foreground shadow-md shadow-primary/25 font-semibold"
-                  : "text-muted-foreground hover:bg-accent/70 hover:text-foreground hover:translate-x-0.5",
-                isCollapsed && "justify-center px-2 hover:translate-x-0"
-              )}
               title={isCollapsed ? item.title : undefined}
+              className={cn(
+                "group relative flex items-center transition-all duration-200",
+                isCollapsed
+                  ? "h-10 w-10 justify-center rounded-full"
+                  : "gap-3 rounded-2xl px-3 py-2.5 text-xs font-semibold",
+                isActive
+                  ? "bg-gradient-to-r from-[#881337] to-[#722f37] text-white shadow-md shadow-rose-950/25"
+                  : "text-foreground/85 hover:bg-white/75 dark:hover:bg-white/15 hover:text-foreground"
+              )}
             >
               <Icon
                 className={cn(
                   "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-110",
-                  isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
+                  isActive ? "text-white" : "text-foreground/80 group-hover:text-foreground"
                 )}
               />
               {!isCollapsed && (
@@ -119,10 +100,10 @@ export function Sidebar({
               {!isCollapsed && item.badge && (
                 <span
                   className={cn(
-                    "rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
+                    "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
                     isActive
-                      ? "bg-primary-foreground/20 text-primary-foreground"
-                      : "bg-primary/10 text-primary"
+                      ? "bg-white/25 text-white"
+                      : "bg-[#722f37]/15 text-[#722f37] dark:bg-rose-500/25 dark:text-rose-200"
                   )}
                 >
                   {item.badge}
@@ -131,21 +112,41 @@ export function Sidebar({
             </Link>
           );
         })}
-      </div>
+      </nav>
 
-      {/* Collapse Toggle when collapsed */}
-      {onToggleCollapse && isCollapsed && (
-        <div className="p-3 border-t border-border/60 flex justify-center">
+      {/* Bottom Stack: Logout Button + Expand Toggle (when collapsed) */}
+      <div
+        className={cn(
+          "mt-3 pt-2.5 border-t border-black/10 dark:border-white/15 w-full flex flex-col gap-1.5",
+          isCollapsed && "items-center"
+        )}
+      >
+        <button
+          type="button"
+          onClick={handleLogout}
+          title={isCollapsed ? "Logout" : undefined}
+          className={cn(
+            "group flex items-center transition-all duration-200 cursor-pointer text-rose-700 dark:text-rose-300 hover:bg-rose-500/15 hover:text-rose-800 dark:hover:text-rose-200",
+            isCollapsed
+              ? "h-10 w-10 justify-center rounded-full"
+              : "gap-3 rounded-2xl px-3 py-2.5 text-xs font-semibold w-full"
+          )}
+        >
+          <LogOut className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-110" />
+          {!isCollapsed && <span>Logout</span>}
+        </button>
+
+        {onToggleCollapse && isCollapsed && (
           <button
             onClick={onToggleCollapse}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground/80 hover:bg-white/75 dark:hover:bg-white/15 hover:text-foreground transition-colors cursor-pointer"
             title="Expand sidebar"
             aria-label="Expand sidebar"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </aside>
   );
 }

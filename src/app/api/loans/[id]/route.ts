@@ -54,7 +54,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         : [
             {
               fromStatus: "None",
-              toStatus: loan.status || "Pending",
+              toStatus: loan.status || "Logged in",
               changedByName: (loan.createdBy as { name?: string })?.name || "Branch Officer",
               remarks: "Application registered at branch",
               timestamp: loan.createdAt,
@@ -131,8 +131,35 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           timestamp: new Date(),
         });
       }
-      for (const [key, val] of Object.entries(body)) {
-        if (key !== "_id" && key !== "createdAt" && key !== "createdBy" && key !== "statusHistory") {
+      const superadminEditableFields = [
+        "sdmId",
+        "studentName",
+        "contactNumber",
+        "email",
+        "state",
+        "pincode",
+        "residentialAddress",
+        "country",
+        "universityCollege",
+        "course",
+        "courseDuration",
+        "loanAmount",
+        "neetScore",
+        "coApplicantRelation",
+        "coApplicantDetails",
+        "branchId",
+        "intakeMonth",
+        "intakeYear",
+        "parentGuardianIncomeSource",
+        "currentStage",
+        "status",
+        "branchRemarks",
+        "adminRemarks",
+      ];
+
+      for (const key of superadminEditableFields) {
+        if (key in body) {
+          const val = body[key];
           oldValue[key] = (loan as unknown as Record<string, unknown>)[key];
           (loan as unknown as Record<string, unknown>)[key] = val;
           loan.set(key, val);

@@ -115,7 +115,7 @@ const PRESET_RANGES = [
   { id: "30d", label: "Last 30 Days" },
   { id: "90d", label: "Last 90 Days" },
   { id: "6m", label: "Last 6 Months" },
-  { id: "1y", label: "This Year" },
+  { id: "1y", label: "Last 12 Months" },
   { id: "all", label: "All Time" },
   { id: "custom", label: "Custom Range" },
 ];

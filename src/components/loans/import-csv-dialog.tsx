@@ -78,7 +78,12 @@ export function ImportCsvDialog({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
     if (!selected) return;
+    await processSelectedFile(selected);
+  };
 
+  const [isDragging, setIsDragging] = React.useState(false);
+
+  const processSelectedFile = async (selected: File) => {
     if (!selected.name.toLowerCase().endsWith(".csv")) {
       toast.error("Please upload a valid .csv file");
       return;
@@ -90,6 +95,31 @@ export function ImportCsvDialog({
 
     // Auto-trigger dry-run validation
     await runValidation(text);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isValidating && !isImporting) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (isValidating || isImporting) return;
+    const dropped = e.dataTransfer.files?.[0];
+    if (dropped) {
+      await processSelectedFile(dropped);
+    }
   };
 
   const runValidation = async (content: string) => {
@@ -292,7 +322,16 @@ export function ImportCsvDialog({
               </div>
 
               {/* Upload Drop Zone */}
-              <div className="rounded-xl border-2 border-dashed border-border/80 bg-card/40 p-6 text-center hover:bg-card/70 transition-colors">
+              <div
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={`rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
+                  isDragging
+                    ? "border-primary bg-primary/10"
+                    : "border-border/80 bg-card/40 hover:bg-card/70"
+                }`}
+              >
                 <input
                   type="file"
                   id="csvFileInput"

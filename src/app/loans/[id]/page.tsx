@@ -245,7 +245,6 @@ export default function LoanDetailPage() {
 
       const payload: Record<string, unknown> = {
         status: adminStatus,
-        currentStage: adminStatus,
         adminRemarks: adminRemarks,
         parentName: adminParentName.trim(),
         cibilScore: parsedCibil,
@@ -526,7 +525,32 @@ export default function LoanDetailPage() {
               Current Status: <strong className="text-primary">{loan.status}</strong>
             </span>
           </CardHeader>
-          <CardContent className="p-4 pt-3">
+          <CardContent className="p-4 pt-3 space-y-3">
+            {(loan.status === "Deffered" || loan.status === "No response" || loan.status === "Rejected") && (
+              <div
+                className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                  loan.status === "Rejected"
+                    ? "border-destructive/30 bg-destructive/10 text-destructive"
+                    : loan.status === "No response"
+                    ? "border-orange-500/30 bg-orange-500/10 text-orange-600 dark:text-orange-400"
+                    : "border-purple-500/30 bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                }`}
+              >
+                <div className="flex items-center gap-2 font-medium">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>
+                    {loan.status === "Rejected"
+                      ? "Application Rejected — Standard pipeline halted."
+                      : loan.status === "No response"
+                      ? "No Response — Pipeline paused awaiting applicant follow-up."
+                      : "Application Deffered — Pipeline placed on hold."}
+                  </span>
+                </div>
+                <Badge variant={getStatusBadgeVariant(loan.status)} className="text-[10px] shrink-0">
+                  {loan.status}
+                </Badge>
+              </div>
+            )}
             <div className="grid grid-cols-5 gap-2 relative">
               {PIPELINE_STEPS.map((step, idx) => {
                 const isPassed =
@@ -1615,6 +1639,8 @@ export default function LoanDetailPage() {
             universityCollege: loan.universityCollege,
             course: loan.course,
             courseDuration: loan.courseDuration,
+            intakeMonth: loan.intakeMonth,
+            intakeYear: loan.intakeYear,
             loanAmount: loan.loanAmount,
             neetScore: loan.neetScore,
             coApplicantRelation: loan.coApplicantRelation,

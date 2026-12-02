@@ -16,7 +16,18 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
 
-    // 1. Rate Limiting Check (10 attempts per minute per IP / email)
+    // 1. Rate Limiting Check (per-IP global + per-IP/email)
+    const ipRateCheck = rateLimitAuth(request, undefined, 20, 60 * 1000);
+    if (!ipRateCheck.success) {
+      await logAuditEvent({
+        action: "LOGIN_RATE_LIMITED",
+        entity: "Auth",
+        oldValue: { scope: "ip", retryAfter: ipRateCheck.retryAfterSeconds },
+        request,
+      });
+      return createRateLimitResponse(ipRateCheck);
+    }
+
     const clientIdentifier = body?.email ? String(body.email).toLowerCase().trim() : undefined;
     const rateCheck = rateLimitAuth(request, clientIdentifier, 10, 60 * 1000);
     if (!rateCheck.success) {
@@ -62,6 +73,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const isMatch = await verifyPassword(password, user.passwordHash);
+    if (!isMatch) {
+      await logAuditEvent({
+        userId: user._id,
+        action: "LOGIN_FAILED_PASSWORD",
+        entity: "Auth",
+        oldValue: { email, reason: "Invalid password" },
+        request,
+      });
+
+      return NextResponse.json(
+        { success: false, error: "Invalid email or password", code: "INVALID_CREDENTIALS" },
+        { status: 401 }
+      );
+    }
+
     if (user.status !== "active") {
       await logAuditEvent({
         userId: user._id,
@@ -78,22 +105,6 @@ export async function POST(request: NextRequest) {
           code: "ACCOUNT_DEACTIVATED",
         },
         { status: 403 }
-      );
-    }
-
-    const isMatch = await verifyPassword(password, user.passwordHash);
-    if (!isMatch) {
-      await logAuditEvent({
-        userId: user._id,
-        action: "LOGIN_FAILED_PASSWORD",
-        entity: "Auth",
-        oldValue: { email, reason: "Invalid password" },
-        request,
-      });
-
-      return NextResponse.json(
-        { success: false, error: "Invalid email or password", code: "INVALID_CREDENTIALS" },
-        { status: 401 }
       );
     }
 
@@ -116,6 +127,7 @@ export async function POST(request: NextRequest) {
       role: user.role,
       branchId: user.branchId ? String(user.branchId) : null,
       branchName: branchName || null,
+      tokenVersion: user.tokenVersion ?? 0,
     });
 
     const response = NextResponse.json({

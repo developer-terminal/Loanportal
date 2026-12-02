@@ -48,37 +48,15 @@ export function AuthProvider({
         setIsError(false);
         setErrorMessage(null);
 
-        let authHeader: string | undefined;
-        if (typeof window !== "undefined") {
-          try {
-            const stored =
-              sessionStorage.getItem("loan_portal_token") ||
-              localStorage.getItem("loan_portal_token");
-            if (stored) {
-              authHeader = `Bearer ${stored}`;
-            }
-          } catch {
-            // Ignored
-          }
-        }
-
         const res = await fetch("/api/auth/me", {
           method: "GET",
           credentials: "same-origin",
           headers: {
             "Cache-Control": "no-cache",
-            ...(authHeader ? { Authorization: authHeader } : {}),
           },
         });
 
         if (res.status === 401) {
-          // Explicitly unauthenticated or expired
-          if (typeof window !== "undefined") {
-            try {
-              sessionStorage.removeItem("loan_portal_token");
-              localStorage.removeItem("loan_portal_token");
-            } catch {}
-          }
           setUser(null);
           return null;
         }

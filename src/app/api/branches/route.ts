@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/db";
 import { Branch } from "@/models/Branch";
 import { User } from "@/models/User";
@@ -17,6 +18,7 @@ export async function GET(request: NextRequest) {
   try {
     const authResult = await requireAuth(request);
     if ("status" in authResult) return authResult;
+    const { user } = authResult;
 
     await connectToDatabase();
     const searchParams = request.nextUrl.searchParams;
@@ -25,6 +27,19 @@ export async function GET(request: NextRequest) {
     const includeStats = searchParams.get("includeStats") === "true";
 
     const filter: Record<string, unknown> = {};
+    if (user.role === "BRANCH_USER") {
+      if (!user.branchId) {
+        return NextResponse.json(
+          { success: false, error: "Branch user is not assigned to a branch", code: "NO_BRANCH_ASSIGNED" },
+          { status: 403 }
+        );
+      }
+      try {
+        filter._id = new Types.ObjectId(user.branchId);
+      } catch {
+        filter._id = user.branchId;
+      }
+    }
     if (statusParam && statusParam !== "all") {
       filter.status = statusParam;
     }
@@ -90,10 +105,22 @@ export async function GET(request: NextRequest) {
             count: { $sum: 1 },
             totalAmount: { $sum: "$loanAmount" },
             pendingCount: {
-              $sum: { $cond: [{ $eq: ["$status", "Pending"] }, 1, 0] },
+              $sum: {
+                $cond: [
+                  { $in: ["$status", ["Logged in", "In Process", "Pending", "Under Review", "In Progress"]] },
+                  1,
+                  0,
+                ],
+              },
             },
             approvedCount: {
-              $sum: { $cond: [{ $eq: ["$status", "Approved"] }, 1, 0] },
+              $sum: {
+                $cond: [
+                  { $in: ["$status", ["Sanctioned", "Disbursed", "Approved"]] },
+                  1,
+                  0,
+                ],
+              },
             },
           },
         },

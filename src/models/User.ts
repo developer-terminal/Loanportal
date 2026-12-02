@@ -9,6 +9,7 @@ export interface IUser extends Document {
   role: UserRole;
   branchId?: Types.ObjectId | null;
   status: "active" | "inactive";
+  tokenVersion: number;
   lastLogin?: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -64,6 +65,10 @@ const UserSchema = new Schema<IUser>(
       },
       default: "active",
       index: true,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
     },
     lastLogin: {
       type: Date,

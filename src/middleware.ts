@@ -4,15 +4,17 @@ import { jwtVerify } from "jose";
 
 const AUTH_COOKIE_NAME = "loan_portal_session";
 const rawSecret = (process.env.JWT_SECRET || "").trim().replace(/^["']|["']$/g, "");
-const JWT_SECRET_STRING = rawSecret && rawSecret.length >= 16 ? rawSecret : "loan-portal-production-secret-key-32-chars-minimum-entropy-2026";
-const JWT_SECRET_KEY = new TextEncoder().encode(JWT_SECRET_STRING);
+if (!rawSecret || rawSecret.length < 16) {
+  throw new Error("JWT_SECRET environment variable is required and must be at least 16 characters");
+}
+const JWT_SECRET_KEY = new TextEncoder().encode(rawSecret);
 
 // Routes that do not require authentication
 const PUBLIC_PATHS = [
   "/login",
   "/api/auth/login",
   "/api/health",
-  "/api/seed",
+  "/api/documents/checklist",
   "/favicon.ico",
 ];
 
@@ -21,6 +23,7 @@ const SUPERADMIN_ONLY_PATHS = [
   "/branches",
   "/users",
   "/api/users",
+  "/api/seed",
   "/settings",
   "/api/settings",
   "/audit-logs",
@@ -39,14 +42,15 @@ const LOAN_CREATION_PATHS = [
   "/loans/new",
 ];
 
+const STATIC_ASSET_EXT_REGEX = /\.(?:ico|png|jpg|jpeg|avif|svg|webp|gif|css|js|woff2?|ttf|map)$/i;
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1. Allow public static assets and Next internals
+  // 1. Allow public static assets and Next internals (never bypass /api/ routes)
   if (
     pathname.startsWith("/_next") ||
-    pathname.startsWith("/public") ||
-    pathname.includes(".") // static files like .ico, .png, etc.
+    (!pathname.startsWith("/api/") && STATIC_ASSET_EXT_REGEX.test(pathname))
   ) {
     return NextResponse.next();
   }

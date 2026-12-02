@@ -158,6 +158,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (data.role) targetUser.role = data.role;
     if (data.branchId !== undefined) targetUser.branchId = data.branchId as unknown as typeof targetUser.branchId;
     if (data.status) targetUser.status = data.status;
+    if (isStatusChanged || isRoleChanged || data.branchId !== undefined) {
+      targetUser.tokenVersion = (targetUser.tokenVersion ?? 0) + 1;
+    }
 
     await targetUser.save();
 

@@ -23,7 +23,7 @@ const rawNodeEnv = cleanEnvVal(process.env.NODE_ENV);
 
 export const env = envSchema.parse({
   MONGODB_URI: rawMongo || "",
-  JWT_SECRET: rawJwtSecret && rawJwtSecret.length >= 16 ? rawJwtSecret : "loan-portal-production-secret-key-32-chars-minimum-entropy-2026",
+  JWT_SECRET: rawJwtSecret,
   JWT_EXPIRES_IN: rawExpires || "7d",
   NEXT_PUBLIC_APP_NAME: rawAppName || "RUS EDUCATION LOAN PORTAL",
   NEXT_PUBLIC_APP_URL: rawAppUrl || "http://localhost:3000",

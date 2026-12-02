@@ -3,28 +3,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none active:scale-[0.98] cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none active:scale-[0.98] cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow-md hover:shadow-primary/10",
+          "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-sm hover:opacity-90",
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 hover:shadow-md hover:shadow-destructive/15",
         outline:
-          "border border-border/80 bg-background/50 backdrop-blur-sm hover:bg-accent/80 hover:text-accent-foreground hover:border-border",
+          "border border-white/70 dark:border-white/15 bg-white/65 dark:bg-white/10 backdrop-blur-md hover:bg-white/90 dark:hover:bg-white/20 text-foreground",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
+          "bg-secondary/80 text-secondary-foreground shadow-xs hover:bg-secondary",
         ghost:
-          "hover:bg-accent/80 hover:text-accent-foreground",
+          "hover:bg-white/50 dark:hover:bg-white/10 hover:text-foreground",
         link:
           "text-primary underline-offset-4 hover:underline",
         glass:
-          "glass-subtle text-foreground hover:bg-accent/50 shadow-xs border border-border/60 backdrop-blur-md",
+          "glass-subtle text-foreground hover:bg-white/80 shadow-xs border border-white/60 backdrop-blur-md",
         gradient:
-          "bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-md shadow-primary/25 hover:from-blue-500 hover:via-indigo-500 hover:to-blue-600 hover:shadow-lg hover:shadow-primary/30",
+          "bg-gradient-to-r from-rose-800 via-[#722f37] to-rose-950 text-white shadow-md shadow-rose-900/25 hover:from-rose-700 hover:via-[#881337] hover:to-rose-900 hover:shadow-lg hover:shadow-rose-900/35",
         fintech:
-          "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm hover:bg-slate-800 dark:hover:bg-white/95",
+          "bg-neutral-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm hover:bg-neutral-800 dark:hover:bg-white/95",
       },
       size: {
         default: "h-9 px-4 py-2",
@@ -42,7 +42,7 @@ const buttonVariants = cva(
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  VariantProps<typeof buttonVariants> {
   asChild?: boolean;
 }
 

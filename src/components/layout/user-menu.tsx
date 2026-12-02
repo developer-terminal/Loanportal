@@ -74,11 +74,11 @@ export function UserMenu({
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2.5 rounded-xl p-1.5 transition-all hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+        className="flex items-center gap-2 rounded-full bg-white/80 dark:bg-white/10 border border-white/60 dark:border-white/15 p-1 pr-2.5 transition-all hover:bg-white dark:hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
         aria-expanded={isOpen}
         aria-label="User profile menu"
       >
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-indigo-600 font-semibold text-xs text-white shadow-xs">
+        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#722f37] dark:bg-rose-700 font-semibold text-[11px] text-white shadow-xs">
           {initials}
         </div>
         <div className="hidden text-left md:block">

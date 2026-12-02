@@ -124,7 +124,6 @@ export async function runDatabaseSeed() {
       existing.role = u.role;
       existing.branchId = u.branchId;
       existing.status = u.status;
-      existing.passwordHash = u.passwordHash;
       await existing.save();
       results.usersUpdated++;
     }
@@ -134,12 +133,5 @@ export async function runDatabaseSeed() {
     success: true,
     message: "Database seed executed successfully",
     results,
-    credentials: {
-      superadmin: { email: "superadmin@loanportal.internal", password: "SuperAdmin@2026!", role: "SUPERADMIN" },
-      admin: { email: "admin@loanportal.internal", password: "Admin@2026!", role: "ADMIN" },
-      delhiBranch: { email: "delhi.branch@loanportal.internal", password: "Branch@2026!", role: "BRANCH_USER", branch: "NDLS" },
-      mumbaiBranch: { email: "mumbai.branch@loanportal.internal", password: "Branch@2026!", role: "BRANCH_USER", branch: "BOM" },
-      viewer: { email: "viewer@loanportal.internal", password: "Viewer@2026!", role: "VIEWER" },
-    },
   };
 }

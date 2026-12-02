@@ -81,6 +81,19 @@ export const loanFormSchema = z.object({
     .max(50, "Course duration is too long")
     .trim(),
 
+  // Intake Month & Year
+  intakeMonth: z
+    .string()
+    .min(1, "Intake month is required")
+    .trim(),
+  intakeYear: z
+    .number({
+      message: "Intake year is required",
+    })
+    .int("Intake year must be an integer")
+    .min(2024, "Intake year must be 2024 or later")
+    .max(2030, "Intake year cannot exceed 2030"),
+
   // Loan Requirement (in INR ₹)
   loanAmount: z
     .number({

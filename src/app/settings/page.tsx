@@ -5,10 +5,8 @@ import Link from "next/link";
 import {
   Database,
   Shield,
-  CheckCircle2,
   IndianRupee,
   RefreshCw,
-  Power,
   Layers,
   Sparkles,
   Server,
@@ -20,7 +18,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CardSkeletonGrid } from "@/components/feedback/table-skeleton";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toaster";
 import { useAuth } from "@/context/auth-context";
 import { apiFetch } from "@/lib/api-client";
@@ -47,7 +44,6 @@ interface SystemSettingsData {
     minLoanAmount: number;
     maxLoanAmount: number;
     allowCrossBranchAuditing: boolean;
-    maintenanceMode: boolean;
   };
 }
 
@@ -55,13 +51,7 @@ export default function SystemSettingsPage() {
   const { user: currentUser, isLoading: isAuthLoading } = useAuth();
   const [settings, setSettings] = React.useState<SystemSettingsData | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
-  const [isSaving, setIsSaving] = React.useState(false);
-  const [successBanner, setSuccessBanner] = React.useState<string | null>(null);
   const [reloadTrigger, setReloadTrigger] = React.useState(0);
-
-  // Maintenance mode confirmation
-  const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = React.useState(false);
-  const [maintenanceState, setMaintenanceState] = React.useState(false);
 
   // Fetch system settings
   React.useEffect(() => {
@@ -79,7 +69,6 @@ export default function SystemSettingsPage() {
           const data = await res.json();
           if (!ignore && data.success) {
             setSettings(data.data);
-            setMaintenanceState(data.data.policies.maintenanceMode);
           }
         }
       } catch (err) {
@@ -95,38 +84,6 @@ export default function SystemSettingsPage() {
       ignore = true;
     };
   }, [currentUser, isAuthLoading, reloadTrigger]);
-
-  // Handle Maintenance Toggle
-  const handleToggleMaintenance = async () => {
-    setIsSaving(true);
-    try {
-      const nextState = !maintenanceState;
-      const res = await apiFetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ maintenanceMode: nextState }),
-      });
-
-      if (res.ok) {
-        setMaintenanceState(nextState);
-        toast.success(
-          `Maintenance mode has been ${nextState ? "ACTIVATED" : "DEACTIVATED"}`
-        );
-        setSuccessBanner(
-          `Maintenance mode has been ${nextState ? "ACTIVATED" : "DEACTIVATED"}.`
-        );
-        setTimeout(() => setSuccessBanner(null), 5000);
-      } else {
-        const data = await res.json();
-        toast.error(data.error || "Failed to update maintenance setting");
-      }
-    } catch {
-      toast.error("Network error updating maintenance setting");
-    } finally {
-      setIsSaving(false);
-      setIsMaintenanceModalOpen(false);
-    }
-  };
 
   // Unauthorized access guard for non-SuperAdmins
   if (!isAuthLoading && currentUser && currentUser.role !== "SUPERADMIN") {
@@ -188,14 +145,6 @@ export default function SystemSettingsPage() {
             <span>Refresh Diagnostics</span>
           </Button>
         </div>
-
-        {/* Success Alert Banner */}
-        {successBanner && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span className="font-medium">{successBanner}</span>
-          </div>
-        )}
 
         {isLoading || !settings ? (
           <div className="space-y-6">
@@ -373,62 +322,9 @@ export default function SystemSettingsPage() {
                 </CardContent>
               </Card>
             </div>
-
-            {/* Maintenance & Administrative Operations */}
-            <Card className="glass-card border-border/80">
-              <CardHeader className="pb-3 border-b border-border/50">
-                <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
-                  <Power className="h-4 w-4 text-amber-500" />
-                  <span>Administrative Maintenance & System Safety Controls</span>
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Controls for portal availability and system-wide operational maintenance
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h4 className="text-xs font-semibold text-foreground">Portal Maintenance Mode</h4>
-                    <Badge variant={maintenanceState ? "destructive" : "success"} className="text-[10px]">
-                      {maintenanceState ? "Maintenance Active" : "Operational (Normal)"}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground max-w-xl">
-                    When active, branch users and viewers will see a system maintenance banner. SuperAdmins retain full management access.
-                  </p>
-                </div>
-
-                <Button
-                  variant={maintenanceState ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setIsMaintenanceModalOpen(true)}
-                  disabled={isSaving}
-                  className="gap-2 shrink-0 text-xs h-9"
-                >
-                  <Power className="h-3.5 w-3.5" />
-                  <span>{maintenanceState ? "Disable Maintenance Mode" : "Enable Maintenance Mode"}</span>
-                </Button>
-              </CardContent>
-            </Card>
           </>
         )}
       </div>
-
-      {/* CONFIRM MAINTENANCE DIALOG */}
-      <ConfirmDialog
-        isOpen={isMaintenanceModalOpen}
-        onClose={() => setIsMaintenanceModalOpen(false)}
-        onConfirm={handleToggleMaintenance}
-        title={maintenanceState ? "Disable Maintenance Mode?" : "Activate Maintenance Mode?"}
-        description={
-          maintenanceState
-            ? "Disabling maintenance mode will restore standard operational access for all branch users, applicants, and viewers."
-            : "Activating maintenance mode will notify all active sessions that system maintenance is underway."
-        }
-        confirmLabel={maintenanceState ? "Restore Operations" : "Activate Maintenance"}
-        variant={maintenanceState ? "default" : "warning"}
-        isLoading={isSaving}
-      />
     </DashboardShell>
   );
 }

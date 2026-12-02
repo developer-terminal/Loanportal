@@ -21,10 +21,19 @@ export function MobileNav({
   currentRole,
 }: MobileNavProps) {
   const pathname = usePathname();
+  const onCloseRef = React.useRef(onClose);
+  const prevPathnameRef = React.useRef(pathname);
 
   React.useEffect(() => {
-    onClose();
-  }, [pathname, onClose]);
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  React.useEffect(() => {
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname;
+      onCloseRef.current();
+    }
+  }, [pathname]);
 
   if (!isOpen) return null;
 
@@ -73,7 +82,15 @@ export function MobileNav({
           </p>
           {filteredItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const hasMoreSpecificMatch = filteredItems.some(
+              (other) =>
+                other.href !== item.href &&
+                other.href.startsWith(item.href + "/") &&
+                (pathname === other.href || pathname.startsWith(other.href + "/"))
+            );
+            const isActive =
+              pathname === item.href ||
+              (item.href !== "/" && pathname.startsWith(item.href + "/") && !hasMoreSpecificMatch);
             return (
               <Link
                 key={item.href}

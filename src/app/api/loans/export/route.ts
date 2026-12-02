@@ -133,12 +133,15 @@ export async function GET(request: NextRequest) {
     const sortField = allowedSortFields.includes(sortBy) ? sortBy : "createdAt";
     const sortConfig: Record<string, 1 | -1> = { [sortField]: sortOrder as 1 | -1 };
 
-    // Fetch records (capped at 5,000 for safety)
-    const loans = await LoanApplication.find(filter)
+    // Fetch records (capped at 5,000 for safety, query 5,001 to detect truncation)
+    const rawLoans = await LoanApplication.find(filter)
       .populate("branchId", "name code")
       .sort(sortConfig)
-      .limit(5000)
+      .limit(5001)
       .lean();
+
+    const isTruncated = rawLoans.length > 5000;
+    const loans = isTruncated ? rawLoans.slice(0, 5000) : rawLoans;
 
     // Build CSV Content
     const headers = [
@@ -221,6 +224,7 @@ export async function GET(request: NextRequest) {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="${filename}"`,
         "Cache-Control": "no-store, no-cache, must-revalidate",
+        "X-Export-Truncated": isTruncated ? "true" : "false",
       },
     });
   } catch (err: unknown) {

@@ -75,12 +75,37 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const users = await query.lean();
+    const [users, summaryAgg] = await Promise.all([
+      query.lean(),
+      User.aggregate([
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            active: { $sum: { $cond: [{ $eq: ["$status", "active"] }, 1, 0] } },
+            branchUsers: { $sum: { $cond: [{ $eq: ["$role", "BRANCH_USER"] }, 1, 0] } },
+            admins: { $sum: { $cond: [{ $eq: ["$role", "ADMIN"] }, 1, 0] } },
+            viewers: { $sum: { $cond: [{ $eq: ["$role", "VIEWER"] }, 1, 0] } },
+          },
+        },
+      ]),
+    ]);
+
+    const summary = summaryAgg[0]
+      ? {
+          total: summaryAgg[0].total || 0,
+          active: summaryAgg[0].active || 0,
+          branchUsers: summaryAgg[0].branchUsers || 0,
+          admins: summaryAgg[0].admins || 0,
+          viewers: summaryAgg[0].viewers || 0,
+        }
+      : { total: 0, active: 0, branchUsers: 0, admins: 0, viewers: 0 };
 
     return NextResponse.json({
       success: true,
       data: users,
       count: users.length,
+      summary,
     });
   } catch (err: unknown) {
     console.error("[users:GET] Error:", err);

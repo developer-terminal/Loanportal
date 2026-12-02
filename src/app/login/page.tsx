@@ -4,73 +4,38 @@ import * as React from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Layers,
   Lock,
   Mail,
   ArrowRight,
   ShieldCheck,
   AlertCircle,
-  KeyRound,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { toast } from "@/components/ui/toaster";
 import { useAuth } from "@/context/auth-context";
 
-export default function LoginPage() {
+function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get("redirect") || "/";
-  const { setUser, refreshSession } = useAuth();
+  const rawRedirect = searchParams.get("redirect") || "/";
+  const redirectPath =
+    rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") && !rawRedirect.startsWith("/\\")
+      ? rawRedirect
+      : "/";
+  const { setUser } = useAuth();
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState("");
 
-  const demoAccounts = [
-    {
-      role: "SUPERADMIN",
-      email: "superadmin@loanportal.internal",
-      password: "SuperAdmin@2026!",
-      label: "SuperAdmin",
-      desc: "Full System Access & Branches",
-      badgeVariant: "purple" as const,
-    },
-    {
-      role: "ADMIN",
-      email: "admin@loanportal.internal",
-      password: "Admin@2026!",
-      label: "Loan Admin",
-      desc: "National Review & Status Updates",
-      badgeVariant: "default" as const,
-    },
-    {
-      role: "BRANCH_USER",
-      email: "delhi.branch@loanportal.internal",
-      password: "Branch@2026!",
-      label: "Delhi Branch",
-      desc: "Isolated Branch Applications",
-      badgeVariant: "info" as const,
-    },
-    {
-      role: "VIEWER",
-      email: "viewer@loanportal.internal",
-      password: "Viewer@2026!",
-      label: "Auditor / Viewer",
-      desc: "Read-Only Overview",
-      badgeVariant: "secondary" as const,
-    },
-  ];
-
   const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setErrorMessage("");
 
-    if (!email || !password) {
-      setErrorMessage("Please enter both email and password");
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setErrorMessage("Please enter both email and password.");
       return;
     }
 
@@ -81,135 +46,126 @@ export default function LoginPage() {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: trimmedEmail, password }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
-      if (!res.ok || !data.success) {
-        setErrorMessage(data.error || "Authentication failed");
+      if (!res.ok || !data?.success) {
+        const msg =
+          data?.error ||
+          (res.status === 401
+            ? "Invalid email or password."
+            : "Authentication failed. Please try again.");
+        setErrorMessage(msg);
+        toast.error(msg);
         setIsLoading(false);
         return;
       }
 
-      // Store backup token in client storage for resilient authorization
-      if (data?.token && typeof window !== "undefined") {
-        try {
-          sessionStorage.setItem("loan_portal_token", data.token);
-          localStorage.setItem("loan_portal_token", data.token);
-        } catch {
-          // Ignored if storage quota exceeded or restricted
-        }
-      }
-
-      // Immediately sync state into React AuthContext
       if (data?.user) {
         setUser(data.user);
       }
 
-      // Successful login
       toast.success("Authentication successful! Redirecting...");
       router.push(redirectPath);
       router.refresh();
     } catch {
-      setErrorMessage("Network error connecting to login service. Please retry.");
-      toast.error("Network error connecting to server");
+      const msg = "Network error connecting to login service. Please retry.";
+      setErrorMessage(msg);
+      toast.error(msg);
       setIsLoading(false);
     }
   };
 
-  const fillCredentials = (acct: (typeof demoAccounts)[0]) => {
-    setEmail(acct.email);
-    setPassword(acct.password);
-    setErrorMessage("");
-    toast.info(`Loaded demo credentials for ${acct.label}`);
-  };
-
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center p-4 bg-background selection:bg-primary/20 overflow-hidden">
-      {/* Subtle Ambient Mesh Glow Accents */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-40 dark:opacity-20">
-        <div className="absolute left-1/4 top-1/4 h-[550px] w-[550px] rounded-full bg-gradient-to-br from-primary/30 to-indigo-500/0 blur-3xl animate-pulse" />
-        <div className="absolute right-1/4 bottom-1/4 h-[500px] w-[500px] rounded-full bg-gradient-to-tl from-blue-500/20 to-sky-400/0 blur-3xl" />
-      </div>
+    <div className="relative z-10 w-full max-w-[430px] flex flex-col items-center gap-5">
+      {/* Floating Liquid Glass Card */}
+      <div className="relative w-full overflow-hidden rounded-[36px] bg-white/32 dark:bg-black/42 backdrop-blur-[32px] saturate-[190%] border border-white/60 dark:border-white/20 p-7 sm:p-8 shadow-[0_32px_80px_-12px_rgba(0,0,0,0.38),inset_0_1.5px_1.5px_rgba(255,255,255,0.85),inset_0_-1.5px_1.5px_rgba(255,255,255,0.18)]">
+        {/* Specular Top Liquid Sheen */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/35 dark:from-white/10 to-transparent" />
 
-      {/* Top right theme toggle */}
-      <div className="absolute top-4 right-4 z-10">
-        <ThemeToggle className="h-9 w-9" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-md space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-white border-2 border-border/80 shadow-xl p-1 mb-1 ring-8 ring-primary/10 overflow-hidden">
-            <Image
-              src="/logo.png"
-              alt="RUS Education Logo"
-              width={80}
-              height={80}
-              className="h-full w-full object-contain"
-              priority
-            />
+        <div className="relative z-10 space-y-6">
+          {/* Brand Medallion & Title */}
+          <div className="flex flex-col items-center text-center space-y-3">
+            <div className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-white/85 dark:bg-white/95 backdrop-blur-xl border border-white/90 p-1.5 shadow-[0_14px_34px_-6px_rgba(0,0,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.95)] ring-4 ring-white/30 overflow-hidden">
+              <Image
+                src="/logo.png"
+                alt="RUS Education Logo"
+                width={80}
+                height={80}
+                className="h-full w-full object-contain"
+                priority
+              />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-950 dark:text-white drop-shadow-[0_1px_2px_rgba(255,255,255,0.45)] dark:drop-shadow-none">
+                RUS EDUCATION LOAN PORTAL
+              </h1>
+              <p className="mt-1 text-xs font-medium text-neutral-900/80 dark:text-white/80">
+                Sign in to access multi-branch loan operations
+              </p>
+            </div>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            RUS EDUCATION LOAN PORTAL
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Sign in to access secure multi-branch loan processing operations
-          </p>
-        </div>
 
-        {/* Login Form Card */}
-        <div className="glass-card p-6 md:p-8 space-y-5 border border-border/80 shadow-2xl backdrop-blur-2xl">
           {errorMessage && (
-            <div className="flex items-center gap-2.5 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive animate-in fade-in-50">
-              <AlertCircle className="h-4 w-4 shrink-0" />
+            <div
+              role="alert"
+              className="flex items-center gap-2.5 rounded-2xl border border-red-500/50 bg-red-600/20 backdrop-blur-md p-3 text-xs font-semibold text-red-950 dark:text-red-100 shadow-xs"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-700 dark:text-red-300" />
               <span>{errorMessage}</span>
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleLogin} noValidate className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Mail className="h-3.5 w-3.5 text-muted-foreground" />
+              <label className="text-xs font-semibold text-neutral-900 dark:text-white/90 pl-1">
                 Email Address
               </label>
-              <Input
-                type="email"
-                placeholder="name@loanportal.internal"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                disabled={isLoading}
-              />
+              <div className="flex items-center gap-2.5 rounded-2xl bg-white/70 dark:bg-white/12 backdrop-blur-xl border border-white/80 dark:border-white/20 px-3.5 h-11 shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] focus-within:bg-white/90 dark:focus-within:bg-white/20 focus-within:ring-2 focus-within:ring-[#722f37]/40 transition-all">
+                <Mail className="h-4 w-4 shrink-0 text-neutral-700 dark:text-white/70" />
+                <input
+                  type="email"
+                  placeholder="name@loanportal.internal"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  disabled={isLoading}
+                  className="w-full bg-transparent text-sm font-medium text-neutral-950 dark:text-white placeholder:text-neutral-600/80 dark:placeholder:text-white/55 focus:outline-none"
+                />
+              </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+              <label className="text-xs font-semibold text-neutral-900 dark:text-white/90 pl-1">
                 Password
               </label>
-              <Input
-                type="password"
-                placeholder="••••••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                disabled={isLoading}
-              />
+              <div className="flex items-center gap-2.5 rounded-2xl bg-white/70 dark:bg-white/12 backdrop-blur-xl border border-white/80 dark:border-white/20 px-3.5 h-11 shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] focus-within:bg-white/90 dark:focus-within:bg-white/20 focus-within:ring-2 focus-within:ring-[#722f37]/40 transition-all">
+                <Lock className="h-4 w-4 shrink-0 text-neutral-700 dark:text-white/70" />
+                <input
+                  type="password"
+                  placeholder="••••••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete="current-password"
+                  disabled={isLoading}
+                  className="w-full bg-transparent text-sm font-medium text-neutral-950 dark:text-white placeholder:text-neutral-600/80 dark:placeholder:text-white/55 focus:outline-none"
+                />
+              </div>
             </div>
 
-            <Button
-              type="submit"
-              variant="gradient"
-              className="w-full gap-2 shadow-md hover:shadow-lg transition-all"
+            <button
+              type="button"
+              onClick={() => void handleLogin()}
               disabled={isLoading}
+              className="mt-2 w-full h-11 rounded-full bg-gradient-to-r from-[#9f1239] via-[#722f37] to-[#4c0519] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_14px_30px_-6px_rgba(114,47,55,0.6),inset_0_1.5px_1px_rgba(255,255,255,0.45)] hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
             >
               {isLoading ? (
                 <>
-                  <span className="h-4 w-4 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
+                  <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
                   <span>Verifying Credentials...</span>
                 </>
               ) : (
@@ -218,50 +174,46 @@ export default function LoginPage() {
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
-            </Button>
+            </button>
           </form>
-
-          {/* Demo Accounts Quick-Fill Section */}
-          <div className="border-t border-border/60 pt-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                <KeyRound className="h-3 w-3" />
-                Instant Role Quick-Fill
-              </p>
-              <span className="text-[10px] text-muted-foreground">Click to populate</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {demoAccounts.map((acct) => (
-                <button
-                  key={acct.role}
-                  type="button"
-                  onClick={() => fillCredentials(acct)}
-                  className="flex flex-col text-left p-2.5 rounded-lg border border-border/60 bg-accent/20 hover:bg-accent/60 transition-colors group cursor-pointer"
-                >
-                  <div className="flex items-center justify-between w-full mb-1">
-                    <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
-                      {acct.label}
-                    </span>
-                    <Badge variant={acct.badgeVariant} className="text-[9px] py-0 px-1">
-                      {acct.role.slice(0, 5)}
-                    </Badge>
-                  </div>
-                  <span className="text-[10px] text-muted-foreground truncate leading-tight">
-                    {acct.desc}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Security Footer Notice */}
-        <div className="flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
-          <ShieldCheck className="h-4 w-4 text-emerald-500" />
-          <span>Server-Side RBAC & Audit Logging Active</span>
         </div>
       </div>
+
+      {/* Floating Liquid Glass Security Pill */}
+      <div className="inline-flex items-center gap-2 rounded-full bg-white/40 dark:bg-black/40 backdrop-blur-2xl border border-white/60 dark:border-white/20 px-4 py-1.5 text-xs font-semibold text-neutral-950 dark:text-white shadow-[0_10px_28px_rgba(0,0,0,0.2),inset_0_1px_1px_rgba(255,255,255,0.75)]">
+        <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+        <span>Server-Side RBAC & Audit Logging Active</span>
+      </div>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <div className="relative min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 glassy-backdrop selection:bg-primary/20 overflow-hidden">
+      {/* Warm Ambient Color Gradient + Blurred Opaque BG.avif */}
+      <img
+        src="/BG.avif"
+        alt=""
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover blur-xl scale-110 opacity-100"
+      />
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute left-1/4 top-1/4 h-[550px] w-[550px] rounded-full bg-amber-100/40 dark:bg-rose-950/25 blur-3xl" />
+        <div className="absolute right-1/4 bottom-1/4 h-[500px] w-[500px] rounded-full bg-[#722f37]/20 dark:bg-amber-900/15 blur-3xl" />
+      </div>
+
+      {/* Floating Liquid Glass Theme Toggle */}
+      <div className="fixed top-5 right-5 z-20">
+        <ThemeToggle className="h-10 w-10 rounded-full bg-white/35 dark:bg-black/35 backdrop-blur-2xl border border-white/55 dark:border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.18),inset_0_1px_1px_rgba(255,255,255,0.75)] hover:bg-white/55 text-foreground" />
+      </div>
+
+      <React.Suspense
+        fallback={
+          <div className="relative z-10 w-full max-w-[430px] h-[440px] rounded-[36px] bg-white/30 backdrop-blur-2xl border border-white/50 animate-pulse" />
+        }
+      >
+        <LoginFormContent />
+      </React.Suspense>
     </div>
   );
 }

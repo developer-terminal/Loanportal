@@ -3,6 +3,8 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/lib/env";
+import { connectToDatabase } from "@/lib/db";
+import { User } from "@/models/User";
 import type { UserRole, UserSession } from "@/types";
 
 const JWT_SECRET_KEY = new TextEncoder().encode(env.JWT_SECRET);
@@ -15,6 +17,7 @@ export interface TokenPayload {
   role: UserRole;
   branchId?: string | null;
   branchName?: string | null;
+  tokenVersion?: number;
   [key: string]: unknown;
 }
 
@@ -154,7 +157,25 @@ export async function getSessionUser(request?: NextRequest): Promise<UserSession
   if (!token) return null;
 
   const payload = await verifyAuthToken(token);
-  if (!payload) return null;
+  if (!payload || !payload.userId) return null;
+
+  try {
+    await connectToDatabase();
+    const dbUser = await User.findById(payload.userId)
+      .select("status role branchId tokenVersion")
+      .lean();
+    if (!dbUser || dbUser.status !== "active") {
+      return null;
+    }
+    const dbTokenVersion = dbUser.tokenVersion ?? 0;
+    const tokenVersion = typeof payload.tokenVersion === "number" ? payload.tokenVersion : 0;
+    if (dbTokenVersion !== tokenVersion) {
+      return null;
+    }
+  } catch (err) {
+    console.warn("[auth] Failed to verify user status in database:", err instanceof Error ? err.message : String(err));
+    return null;
+  }
 
   return {
     id: payload.userId,

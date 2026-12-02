@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/db";
 import { Branch } from "@/models/Branch";
 import { User } from "@/models/User";
 import { LoanApplication } from "@/models/LoanApplication";
-import { requireAuth, requireRole } from "@/lib/auth";
+import { requireAuth, requireRole, assertBranchAccess } from "@/lib/auth";
 import { logAuditEvent } from "@/lib/audit";
 
 interface RouteContext {
@@ -23,6 +24,25 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if ("status" in authResult) return authResult;
 
     const { id } = await context.params;
+    const branchAccess = assertBranchAccess(authResult.user, id);
+    if (!branchAccess.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: branchAccess.reason || "Access denied to unauthorized branch records",
+          code: "FORBIDDEN_BRANCH_ACCESS",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (!Types.ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid branch ID", code: "INVALID_ID" },
+        { status: 400 }
+      );
+    }
+
     await connectToDatabase();
 
     const branch = await Branch.findById(id).lean();
@@ -44,13 +64,31 @@ export async function GET(request: NextRequest, context: RouteContext) {
             totalLoans: { $sum: 1 },
             totalAmount: { $sum: "$loanAmount" },
             pendingCount: {
-              $sum: { $cond: [{ $eq: ["$status", "Pending"] }, 1, 0] },
+              $sum: {
+                $cond: [
+                  { $in: ["$status", ["Logged in", "In Process", "Pending", "Under Review", "In Progress"]] },
+                  1,
+                  0,
+                ],
+              },
             },
             approvedCount: {
-              $sum: { $cond: [{ $eq: ["$status", "Approved"] }, 1, 0] },
+              $sum: {
+                $cond: [
+                  { $in: ["$status", ["Sanctioned", "Disbursed", "Approved"]] },
+                  1,
+                  0,
+                ],
+              },
             },
             completedCount: {
-              $sum: { $cond: [{ $eq: ["$status", "Completed"] }, 1, 0] },
+              $sum: {
+                $cond: [
+                  { $in: ["$status", ["Disbursed", "Closed", "Completed"]] },
+                  1,
+                  0,
+                ],
+              },
             },
           },
         },

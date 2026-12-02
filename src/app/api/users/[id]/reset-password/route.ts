@@ -46,6 +46,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const passwordHash = await hashPassword(parsed.data.newPassword);
     targetUser.passwordHash = passwordHash;
+    targetUser.tokenVersion = (targetUser.tokenVersion ?? 0) + 1;
     await targetUser.save();
 
     await logAuditEvent({

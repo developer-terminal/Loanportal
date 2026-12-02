@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search");
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limitParam = parseInt(searchParams.get("limit") || "25", 10);
-    const limit = [25, 50, 100].includes(limitParam) ? limitParam : 25;
+    const limit = [10, 15, 25, 50, 100].includes(limitParam) ? limitParam : 25;
     const skip = (page - 1) * limit;
 
     const filter: Record<string, unknown> = {};
